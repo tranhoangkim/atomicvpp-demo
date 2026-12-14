@@ -1,0 +1,38 @@
+name: Publish AtomicVPP demo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Reassemble and verify the standalone page
+        shell: bash
+        run: |
+          mkdir -p _site
+          cat AtomicVPP_standalone.part-{01,02,03} > _site/AtomicVPP_standalone.html
+          echo '499be045a5449b7023058653495acfb4ff8db03a5919f9ec04282eac92f4e3b0  _site/AtomicVPP_standalone.html' | sha256sum --check
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+          <meta http-equiv="refresh" content="0; url=AtomicVPP_standalone.html">
+          <title>AtomicVPP Rollouts</title><a href="AtomicVPP_standalone.html">View AtomicVPP rollouts</a></html>
+          HTML
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
